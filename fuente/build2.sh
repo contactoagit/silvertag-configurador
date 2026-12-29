@@ -1,0 +1,2 @@
+cd "$(dirname "$0")" && ./node_modules/.bin/esbuild main2.js --bundle --minify --format=iife --charset=utf8 --outfile=out2.js --log-level=warning && node -e '
+const fs=require("fs");const j=fs.readFileSync("out2.js","utf8").replace(/<\/script/g,"<\\/script");const d="..";fs.writeFileSync(d+"/v2.html",fs.readFileSync("tpl2.html","utf8").replace("/*JS*/",()=>j));console.log(fs.statSync(d+"/v2.html").size)'
