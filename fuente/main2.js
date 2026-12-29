@@ -17,6 +17,13 @@ const pesos=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:c%100?2
 function sigue(){const[a,b]=PZ;b.mat=a.mat;if(!libre.color)b.color=a.color;if(!libre.talla)b.talla=a.talla==14?16:14;if(st.par!='otro')b.z=structuredClone(a.z);limpiaSpot(b)}
 const imgs={};const img=src=>imgs[src]||(imgs[src]=new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}));
 let sc=null;
+// ===== Medición (Analytics de pruebas). Nunca manda lo que la persona escribe ni el nombre de sus archivos. =====
+// Todo va marcado con version B y entorno prototipo. Al abrir el archivo desde la computadora (file:) no mide.
+const GA='G-VG0XYH53MS',mide=/^http/.test(location.protocol)&&!/[?&]sinmedir/.test(location.search);
+window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments)}
+if(mide){const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA;document.head.append(s);gtag('js',new Date());gtag('config',GA,{version_prueba:'B',entorno:'prototipo',debug_mode:true,allow_google_signals:false,allow_ad_personalization_signals:false})}
+const medir=(n,p={})=>{if(mide)gtag('event','st_'+n,{send_to:GA,version_prueba:'B',entorno:'prototipo',...p})};
+const resumenZonas=p=>({zonas:Object.keys(ZN).filter(k=>lleno(p.z[k])).join(',')||'ninguna',tipos:[...new Set(Object.values(p.z).filter(lleno).map(z=>z.tipo=='Dibujo'?(z.dib=='up'?'dibujo propio':'dibujo catalogo'):z.tipo=='Texto'?'texto':'spotify'))].join(',')||'ninguno'});
 const EMO=/\p{Extended_Pictographic}|\uFE0F|\u200D/gu;
 function lineas(x,t,maxW,big,small){ // prueba 1 línea, luego 2
  const w=(s,f)=>{x.font=`${f}px Nixie`;return x.measureText(s).width};let f=big;while(f>small&&w(t,f)>maxW)f*=.97;if(w(t,f)<=maxW)return{f,l:[t]};
@@ -54,12 +61,12 @@ const radios=(lab,items,cur,fn,cls='')=>{const w=el(`<div class="opts ${cls}" ro
 const tr=h=>[...el(`<div>${h}</div>`).childNodes];
 const V={
  Material(b){b.h.textContent='Elige tu material';
-  b.c.append(radios('Metal',[['Acero','Acero 316L'],['Plata','Plata 925']],st.mat,v=>{st.mat=v;limpiaSpot();pinta();aplica()}));
+  b.c.append(radios('Metal',[['Acero','Acero 316L'],['Plata','Plata 925']],st.mat,v=>{st.mat=v;medir('material',{material:v});limpiaSpot();pinta();aplica()}));
   if(st.mat=='Acero'){const a=el(`<div class="acab"><div class="cols" role="radiogroup" aria-label="Acabado"></div><p class="leyenda">Acabado <i>${st.color}</i></p></div>`);
-   COL.forEach(c=>{const y=el(`<button role="radio" class="col" aria-checked="${st.color==c}" aria-label="${c}" title="${c}"><span style="background:${SW[c]}"></span></button>`);y.onclick=()=>{if(st.color==c)return;st.color=c;limpiaSpot();pinta();aplica()};a.firstChild.append(y)});b.c.append(a)}
+   COL.forEach(c=>{const y=el(`<button role="radio" class="col" aria-checked="${st.color==c}" aria-label="${c}" title="${c}"><span style="background:${SW[c]}"></span></button>`);y.onclick=()=>{if(st.color==c)return;st.color=c;medir('color',{color:c});limpiaSpot();pinta();aplica()};a.firstChild.append(y)});b.c.append(a)}
   else b.c.append(el('<p class="leyenda">Plata de ley, para un regalo que se conserva.</p>'))},
  Talla(b){b.h.textContent='Elige tu talla';
-  b.c.append(radios('Talla',[[14,'Pequeña · 14 cm'],[16,'Grande · 16 cm']],st.talla,v=>{st.talla=v;pinta();sc?.length(v*10,st.i);todo()}));
+  b.c.append(radios('Talla',[[14,'Pequeña · 14 cm'],[16,'Grande · 16 cm']],st.talla,v=>{st.talla=v;medir('talla',{talla:v+' cm'});pinta();sc?.length(v*10,st.i);todo()}));
   b.c.append(el('<p class="leyenda">Ambas son ajustables.</p>'))},
  Grabado(b){b.h.textContent=st.i?'Graba la segunda':'Graba tu Silvertag';const k=st.zona,z=st.z[k],m=D.keys[K()][k];
   b.c.append(radios('Lugar del grabado',Object.keys(ZC).map(q=>[q,ZC[q],lleno(st.z[q])?'<em aria-label="con grabado"></em>':'']),k,v=>{st.zona=v;pinta();sc?.go(v,false,st.i)},'chicas zonas'));
@@ -77,16 +84,16 @@ const V={
   grabar(k)},
  Par(b){b.h.textContent='Hazla en par';const p=PZ[1];
   b.c.append(el(`<p class="leyenda">La segunda por <b>${pesos(seg())}</b>, ${DESC}% menos.</p>`));
-  b.c.append(radios('Segunda pulsera',[['mismo','Mismo grabado'],['otro','Cambiar el grabado'],['una','Solo quiero una']],st.par,v=>{st.par=v;if(v=='una')return ir(PASOS().indexOf('Resumen'));segunda();pinta()},'par'));
+  b.c.append(radios('Segunda pulsera',[['mismo','Mismo grabado'],['otro','Cambiar el grabado'],['una','Solo quiero una']],st.par,v=>{st.par=v;medir('par',{opcion:v});if(v=='una')return ir(PASOS().indexOf('Resumen'));segunda();pinta()},'par'));
   if(st.par=='una')return;
   const a=el('<div class="acab dosf"></div>');
-  if(p.mat=='Acero'){const w=el('<div class="cols" role="radiogroup" aria-label="Acabado de la segunda"></div>');COL.forEach(c=>{const y=el(`<button role="radio" class="col" aria-checked="${p.color==c}" aria-label="${c}" title="${c}"><span style="background:${SW[c]}"></span></button>`);y.onclick=()=>{if(p.color==c)return;const s=Object.values(p.z).some(z=>z.tipo=='Código Spotify'&&lleno(z));p.color=c;libre.color=true;if(s&&c!='Black')aviso('El código Spotify solo se graba en Black. Quedó sin ese grabado en la segunda.');segunda();pinta()};w.append(y)});a.append(w)}
-  const t=el('<div class="tipos" role="radiogroup" aria-label="Talla de la segunda"></div>');[[14,'14 cm'],[16,'16 cm']].forEach(([v,n],i)=>{if(i)t.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button role="radio" aria-checked="${p.talla==v}">${n}</button>`);x.onclick=()=>{if(p.talla==v)return;p.talla=v;libre.talla=true;segunda();pinta()};t.append(x)});a.append(t);b.c.append(a)},
+  if(p.mat=='Acero'){const w=el('<div class="cols" role="radiogroup" aria-label="Acabado de la segunda"></div>');COL.forEach(c=>{const y=el(`<button role="radio" class="col" aria-checked="${p.color==c}" aria-label="${c}" title="${c}"><span style="background:${SW[c]}"></span></button>`);y.onclick=()=>{if(p.color==c)return;const s=Object.values(p.z).some(z=>z.tipo=='Código Spotify'&&lleno(z));p.color=c;libre.color=true;medir('segunda',{cambio:'color',color:c});if(s&&c!='Black')aviso('El código Spotify solo se graba en Black. Quedó sin ese grabado en la segunda.');segunda();pinta()};w.append(y)});a.append(w)}
+  const t=el('<div class="tipos" role="radiogroup" aria-label="Talla de la segunda"></div>');[[14,'14 cm'],[16,'16 cm']].forEach(([v,n],i)=>{if(i)t.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button role="radio" aria-checked="${p.talla==v}">${n}</button>`);x.onclick=()=>{if(p.talla==v)return;p.talla=v;libre.talla=true;medir('segunda',{cambio:'talla',talla:v+' cm'});segunda();pinta()};t.append(x)});a.append(t);b.c.append(a)},
  Segunda(b){V.Grabado(b)},
  Resumen(b){const n=hayPar()?2:1;b.h.textContent=n>1?'Tu par de Silvertags':'Tu Silvertag';
   const w=el(`<div class="piezas n${n}"></div>`);PZ.slice(0,n).forEach((p,i)=>{const mt=p.mat=='Plata'?'Plata esterlina 925':'Acero 316L · '+p.color,f=n>1?[]:[['Material',mt],['Talla',p.talla+' cm']];for(const k in ZN)if(n<2||lleno(p.z[k]))f.push([ZN[k],dice(p.z[k])]);if(!f.length)f.push(['Grabado','Sin grabado']);
    const s=el('<section></section>');if(n>1)s.append(...tr(`<h2>${i?'Segunda':'Primera'} <span>${pesos(i?seg():PRECIO[p.mat])}</span></h2><p class="leyenda">${mt} · ${p.talla} cm</p>`));const d=el('<dl class="res"></dl>');f.forEach(([a,c])=>d.append(el(`<div><dt>${a}</dt><dd>${esc(c)}</dd></div>`)));s.append(d);w.append(s)});b.c.append(w);
-  const l=el(`<button class="lk">${n>1?'Quitar la segunda':'Agregar una segunda por '+pesos(seg())}</button>`);l.onclick=()=>{if(n>1){st.par='una';ir(PASOS().length-1)}else{st.par=null;ir(PASOS().indexOf('Par'))}};b.c.append(l);
+  const l=el(`<button class="lk">${n>1?'Quitar la segunda':'Agregar una segunda por '+pesos(seg())}</button>`);l.onclick=()=>{if(n>1){st.par='una';medir('par',{opcion:'quitar'});ir(PASOS().length-1)}else{st.par=null;ir(PASOS().indexOf('Par'))}};b.c.append(l);
   const p=el('<details><summary>Datos que llegarían al pedido</summary></details>');PZ.slice(0,n).forEach((q,i)=>{if(n>1)p.append(el(`<p>${i?'Segunda':'Primera'} pulsera</p>`));const t=el('<table></table>');t.innerHTML=`<tr><th>Variante</th><td>${D.variants[K(q)][q.talla]}</td></tr>`+Object.entries(props(q)).map(([a,c])=>`<tr><th>${esc(a).replace(/ $/,'␠')}</th><td>${esc(c)}</td></tr>`).join('');p.append(t)});b.c.append(p)}};
 // Pone la segunda pulsera al día en la escena; solo redibuja lo que cambió.
 let visto={};function segunda(){sigue();if(!sc)return;const p=PZ[1],n=K(p);if(!visto.n){sc.segunda(p.talla*10,n);visto={n,t:p.talla}}
@@ -102,10 +109,12 @@ const cam=()=>({Material:'stand',Talla:'stand',Grabado:st.zona,Segunda:st.zona,P
 function pinta(foco){const P=PASOS(),n=P[st.paso],c=$('#ctl');const sx=$('.tira')?.scrollLeft;c.innerHTML='';const h=$('#titulo');V[n]({h,c});if(foco){h.tabIndex=-1;h.focus({preventScroll:true});$('#panel').classList.remove('cambia');void $('#panel').offsetWidth;$('#panel').classList.add('cambia')}else if(sx!=null&&$('.tira'))$('.tira').scrollLeft=sx;
  const nv=$('#pasos');nv.innerHTML='';P.forEach((p,i)=>{if(i)nv.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button ${i==st.paso?'aria-current="step"':''} ${i>st.paso&&!PZ[0].talla&&i>P.indexOf('Talla')||p=='Resumen'&&!st.par&&i>st.paso?'disabled':''}>${p}</button>`);x.onclick=()=>ir(i);nv.append(x)});
  $('#atras').style.visibility=st.paso?'visible':'hidden';const s=$('#sig');s.textContent=n=='Resumen'?'Agregar al carrito':'Siguiente';s.disabled=n=='Talla'&&!st.talla||n=='Par'&&!st.par||n=='Resumen';if(n=='Resumen')aviso('Prototipo: todavía no agrega al carrito.');precio();ahorro()}
-function ir(i){const P=PASOS();if(i<0||i>=P.length)return;st.paso=i;st.i=P[i]=='Segunda'?1:0;if(P[i]=='Par'||hayPar())segunda();if(P[i]=='Segunda')st.zona='fuera';pinta(true);sc?.go(cam(),false,st.i)}
-$('#atras').onclick=()=>ir(st.paso-1);$('#sig').onclick=()=>ir(st.paso+1);$('#cerrar').onclick=()=>ir(0);
-(async()=>{const f=new FontFace('Nixie',`url(${D.font})`);document.fonts.add(await f.load());pinta();const respaldo=()=>{document.body.classList.add('sin3d');$('#gl').hidden=true;visto={};sc=plano($('#foto'),F);sc.length((PZ[0].talla||16)*10,0);aplica0();if(hayPar()||PASOS()[st.paso]=='Par')segunda();sc.go(cam(),true,st.i)};
+function ir(i){const P=PASOS();if(i<0||i>=P.length)return;const de=P[st.paso];
+ if(i!=st.paso){if(de=='Grabado'||de=='Segunda')medir('grabado',{pieza:de=='Segunda'?2:1,...resumenZonas(PZ[st.i])});medir('paso',{paso:P[i].toLowerCase(),numero:i+1})}st.paso=i;st.i=P[i]=='Segunda'?1:0;if(P[i]=='Par'||hayPar())segunda();if(P[i]=='Segunda')st.zona='fuera';pinta(true);sc?.go(cam(),false,st.i);
+ if(P[i]=='Resumen'){const[a,b]=PZ,h=hayPar();medir('resumen',{piezas:h?2:1,value:total()/100,currency:'MXN',material:a.mat,color:K(a),talla:a.talla+' cm',...(h?{color_2:K(b),talla_2:b.talla+' cm',par:st.par}:{})})}}
+$('#atras').onclick=()=>ir(st.paso-1);$('#sig').onclick=()=>ir(st.paso+1);$('#cerrar').onclick=()=>{medir('cerrar',{paso:(PASOS()[st.paso]||'').toLowerCase()});ir(0)};
+(async()=>{const f=new FontFace('Nixie',`url(${D.font})`);document.fonts.add(await f.load());pinta();const respaldo=()=>{if(document.body.classList.contains('listo'))medir('sin3d');document.body.classList.add('sin3d');$('#gl').hidden=true;visto={};sc=plano($('#foto'),F);sc.length((PZ[0].talla||16)*10,0);aplica0();if(hayPar()||PASOS()[st.paso]=='Par')segunda();sc.go(cam(),true,st.i)};
  const aplica0=()=>{sc.finish(K(PZ[0]),0);todo(0);precio()};
  try{if(/[?&]sin3d/.test(location.search))throw Error('respaldo pedido en la dirección');sc=create($('#gl'),D,{stand:{w:185,ry:3.59,rz:.5,spin:-.9,cam:[0,.55,1]},zoom:1.15,patchSide:0,pad:()=>innerWidth>900?108:0});sc.go(cam(),true);window.__sc=sc;aplica0();
   $('#gl').addEventListener('webglcontextlost',e=>{e.preventDefault();respaldo()})}catch(e){console.warn('Sin 3D:',e.message);respaldo()}
- window.__st=st;window.__pz=PZ;window.__props=props;document.body.classList.add('listo')})();
+ window.__st=st;window.__pz=PZ;window.__props=props;document.body.classList.add('listo');medir('inicio',{vista:document.body.classList.contains('sin3d')?'foto':'3d',carga_ms:Math.round(performance.now())})})();

@@ -10,3 +10,6 @@ Son archivos autocontenidos (3D con three.js, grabado en vivo). Todavía no agre
 
 ## Editar
 El código está en `fuente/`. Para recompilar: `cd fuente && npm install && sh build.sh` (v1) o `sh build2.sh` (v2).
+
+## Medición
+`v2.html` manda los pasos (eventos `st_*`) al Analytics de pruebas `G-VG0XYH53MS`, marcados con `version_prueba=B` y `entorno=prototipo`. No manda los textos del grabado ni nombres de archivos. Para abrirlo sin medir: `v2.html?sinmedir`.
