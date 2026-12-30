@@ -9,7 +9,7 @@ const PZ=[nueva(),nueva()],st={i:0,paso:0,par:null}; // par: null = sin decidir,
 for(const k of['mat','color','talla','zona','z'])Object.defineProperty(st,k,{get:()=>PZ[st.i][k],set:v=>{PZ[st.i][k]=v},enumerable:true});
 const libre={color:false,talla:false}; // lo que la persona ya cambió a mano en la segunda
 const K=(p=PZ[st.i])=>p.mat=='Plata'?'Plata':p.color,hayPar=()=>st.par=='mismo'||st.par=='otro';
-const PASOS=()=>['Material','Talla','Grabado','Par',...(st.par=='otro'?['Segunda']:[]),'Resumen'];
+const PASOS=()=>['Material','Talla','Grabado','Par',...(hayPar()?['Segunda']:[]),...(st.par=='otro'?['Su grabado']:[]),'Resumen'];
 const PRECIO={Acero:56900,Plata:290000},DESC=65; // centavos; 65% en la segunda, como el descuento automático de la tienda
 const seg=()=>Math.round(PRECIO[PZ[0].mat]*(100-DESC)/100),total=()=>PRECIO[PZ[0].mat]+(hayPar()?seg():0);
 const pesos=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})+' MXN';
@@ -82,14 +82,21 @@ const V={
    requestAnimationFrame(()=>{const s=g.querySelector('[aria-checked=true]');if(s)g.scrollLeft=s.offsetLeft-g.clientWidth/2+s.clientWidth/2})}
   if(z.tipo=='Código Spotify'){const f=el('<div class="campo dos"><input id="so" maxlength="90" placeholder="Canción" autocomplete="off" aria-label="Canción"><input id="ar" maxlength="90" placeholder="Artista" autocomplete="off" aria-label="Artista"></div>');[['#so','cancion'],['#ar','artista']].forEach(([q,p])=>{const i=f.querySelector(q);i.value=z[p];i.oninput=()=>{z[p]=i.value;grabar(k);marca()}});b.c.append(f);b.c.append(el('<p class="leyenda">El código que ves es ilustrativo; el real se genera con tu canción.</p>'))}
   grabar(k)},
- Par(b){b.h.textContent='Hazla en par';const p=PZ[1];
-  b.c.append(el(`<p class="leyenda">La segunda por <b>${pesos(seg())}</b>, ${DESC}% menos.</p>`));
-  b.c.append(radios('Segunda pulsera',[['mismo','Mismo grabado'],['otro','Cambiar el grabado'],['una','Solo quiero una']],st.par,v=>{st.par=v;medir('par',{opcion:v});if(v=='una')return ir(PASOS().indexOf('Resumen'));segunda();pinta()},'par'));
-  if(st.par=='una')return;
-  const a=el('<div class="acab dosf"></div>');
-  if(p.mat=='Acero'){const w=el('<div class="cols" role="radiogroup" aria-label="Acabado de la segunda"></div>');COL.forEach(c=>{const y=el(`<button role="radio" class="col" aria-checked="${p.color==c}" aria-label="${c}" title="${c}"><span style="background:${SW[c]}"></span></button>`);y.onclick=()=>{if(p.color==c)return;const s=Object.values(p.z).some(z=>z.tipo=='Código Spotify'&&lleno(z));p.color=c;libre.color=true;medir('segunda',{cambio:'color',color:c});if(s&&c!='Black')aviso('El código Spotify solo se graba en Black. Quedó sin ese grabado en la segunda.');segunda();pinta()};w.append(y)});a.append(w)}
-  const t=el('<div class="tipos" role="radiogroup" aria-label="Talla de la segunda"></div>');[[14,'14 cm'],[16,'16 cm']].forEach(([v,n],i)=>{if(i)t.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button role="radio" aria-checked="${p.talla==v}">${n}</button>`);x.onclick=()=>{if(p.talla==v)return;p.talla=v;libre.talla=true;medir('segunda',{cambio:'talla',talla:v+' cm'});segunda();pinta()};t.append(x)});a.append(t);b.c.append(a)},
- Segunda(b){V.Grabado(b)},
+ // Una decisión a la vez: primero si quiere la segunda; color, talla y grabado solo después de decir que sí.
+ Par(b){b.h.textContent='Hazla en par';
+  b.c.append(el(`<p class="leyenda">La segunda por <b>${pesos(seg())}</b> en lugar de ${pesos(PRECIO[PZ[0].mat])}</p>`));
+  const si=el(`<button class="si">${hayPar()?'Continuar con el par':'Agregar la segunda'}</button>`),no=el('<button class="lk">Solo quiero una</button>');
+  si.onclick=()=>{if(!hayPar()){st.par='mismo';medir('par',{opcion:'si'})}ir(PASOS().indexOf('Segunda'))};
+  no.onclick=()=>{st.par='una';medir('par',{opcion:'una'});ir(PASOS().indexOf('Resumen'))};b.c.append(si,no)},
+ Segunda(b){b.h.textContent='Tu segunda pulsera';const p=PZ[1],a=el('<div class="ajustes"></div>'),fila=(t,...x)=>{const f=el(`<div><span class="rot">${t}</span></div>`),v=el('<div class="val"></div>');v.append(...x);f.append(v);a.append(f)};
+  if(p.mat=='Acero'){const w=el('<div class="cols" role="radiogroup" aria-label="Color de la segunda"></div>');COL.forEach(c=>{const y=el(`<button role="radio" class="col" aria-checked="${p.color==c}" aria-label="${c}" title="${c}"><span style="background:${SW[c]}"></span></button>`);y.onclick=()=>{if(p.color==c)return;const q=Object.values(p.z).some(z=>z.tipo=='Código Spotify'&&lleno(z));p.color=c;libre.color=true;medir('segunda',{cambio:'color',color:c});if(q&&c!='Black')aviso('El código Spotify solo se graba en Black. Quedó sin ese grabado en la segunda.');segunda();pinta()};w.append(y)});fila('Color',w)}
+  const t=el('<div class="tipos" role="radiogroup" aria-label="Talla de la segunda"></div>');[[14,'14 cm'],[16,'16 cm']].forEach(([v,n],i)=>{if(i)t.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button role="radio" aria-checked="${p.talla==v}">${n}</button>`);x.onclick=()=>{if(p.talla==v)return;p.talla=v;libre.talla=true;medir('segunda',{cambio:'talla',talla:v+' cm'});segunda();pinta()};t.append(x)});fila('Talla',t);
+  const txt=q=>Object.values(q.z).map(dice).join('|'),hay=Object.values(p.z).some(lleno),igual=txt(p)==txt(PZ[0]);
+  const c=el(`<button class="lk">${hay?'Cambiar':'Agregar'}</button>`);c.onclick=()=>{st.par='otro';medir('segunda',{cambio:'grabado'});ir(PASOS().indexOf('Su grabado'))};
+  const g=[el(`<span>${!hay?'Sin grabado':igual?'Igual a la primera':'Distinto'}</span>`),c];
+  if(st.par=='otro'&&!igual){const m=el('<button class="lk">Usar el mismo</button>');m.onclick=()=>{st.par='mismo';medir('segunda',{cambio:'mismo grabado'});segunda();pinta()};g.push(m)}
+  fila('Grabado',...g);b.c.append(a)},
+ 'Su grabado'(b){V.Grabado(b)},
  Resumen(b){const n=hayPar()?2:1;b.h.textContent=n>1?'Tu par de Silvertags':'Tu Silvertag';
   const w=el(`<div class="piezas n${n}"></div>`);PZ.slice(0,n).forEach((p,i)=>{const mt=p.mat=='Plata'?'Plata esterlina 925':'Acero 316L · '+p.color,f=n>1?[]:[['Material',mt],['Talla',p.talla+' cm']];for(const k in ZN)if(n<2||lleno(p.z[k]))f.push([ZN[k],dice(p.z[k])]);if(!f.length)f.push(['Grabado','Sin grabado']);
    const s=el('<section></section>');if(n>1)s.append(...tr(`<h2>${i?'Segunda':'Primera'} <span>${pesos(i?seg():PRECIO[p.mat])}</span></h2><p class="leyenda">${mt} · ${p.talla} cm</p>`));const d=el('<dl class="res"></dl>');f.forEach(([a,c])=>d.append(el(`<div><dt>${a}</dt><dd>${esc(c)}</dd></div>`)));s.append(d);w.append(s)});b.c.append(w);
@@ -105,12 +112,12 @@ function aplica(){sc?.finish(K(),st.i);todo();precio()}
 // Precio: el monto anterior sale hacia arriba y el nuevo entra desde abajo, como en Cartier.
 function precio(){const t=pesos(total()),p=$('#monto'),c=[...p.children].filter(s=>!s.classList.contains('sale')).pop();if(c&&c.textContent==t)return;if(c){c.classList.add('sale');setTimeout(()=>c.remove(),800)}const s=document.createElement('span');s.textContent=t;if(c)s.className='entra';p.append(s)}
 function ahorro(){$('#ahorro').textContent=hayPar()?`Ahorras ${pesos(PRECIO[PZ[0].mat]-seg())}`:''}
-const cam=()=>({Material:'stand',Talla:'stand',Grabado:st.zona,Segunda:st.zona,Par:'par',Resumen:hayPar()?'par':'full'})[PASOS()[st.paso]];
+const cam=()=>({Material:'stand',Talla:'stand',Grabado:st.zona,'Su grabado':st.zona,Segunda:'par',Par:'par',Resumen:hayPar()?'par':'full'})[PASOS()[st.paso]];
 function pinta(foco){const P=PASOS(),n=P[st.paso],c=$('#ctl');const sx=$('.tira')?.scrollLeft;c.innerHTML='';const h=$('#titulo');V[n]({h,c});if(foco){h.tabIndex=-1;h.focus({preventScroll:true});$('#panel').classList.remove('cambia');void $('#panel').offsetWidth;$('#panel').classList.add('cambia')}else if(sx!=null&&$('.tira'))$('.tira').scrollLeft=sx;
- const nv=$('#pasos');nv.innerHTML='';P.forEach((p,i)=>{if(i)nv.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button ${i==st.paso?'aria-current="step"':''} ${i>st.paso&&!PZ[0].talla&&i>P.indexOf('Talla')||p=='Resumen'&&!st.par&&i>st.paso?'disabled':''}>${p}</button>`);x.onclick=()=>ir(i);nv.append(x)});
- $('#atras').style.visibility=st.paso?'visible':'hidden';const s=$('#sig');s.textContent=n=='Resumen'?'Agregar al carrito':'Siguiente';s.disabled=n=='Talla'&&!st.talla||n=='Par'&&!st.par||n=='Resumen';if(n=='Resumen')aviso('Prototipo: todavía no agrega al carrito.');precio();ahorro()}
+ const nv=$('#pasos');nv.innerHTML='';P.forEach((p,i)=>{if(p=='Su grabado')return;if(i)nv.append(el('<span aria-hidden="true">·</span>'));const x=el(`<button ${i==st.paso||p=='Segunda'&&n=='Su grabado'?'aria-current="step"':''} ${i>st.paso&&!PZ[0].talla&&i>P.indexOf('Talla')||p=='Resumen'&&!st.par&&i>st.paso?'disabled':''}>${p}</button>`);x.onclick=()=>ir(i);nv.append(x)});
+ $('#atras').style.visibility=st.paso?'visible':'hidden';const s=$('#sig');s.textContent=n=='Resumen'?'Agregar al carrito':'Siguiente';s.disabled=n=='Talla'&&!st.talla||n=='Resumen';s.style.visibility=n=='Par'?'hidden':'visible';if(n=='Resumen')aviso('Prototipo: todavía no agrega al carrito.');precio();ahorro()}
 function ir(i){const P=PASOS();if(i<0||i>=P.length)return;const de=P[st.paso];
- if(i!=st.paso){if(de=='Grabado'||de=='Segunda')medir('grabado',{pieza:de=='Segunda'?2:1,...resumenZonas(PZ[st.i])});medir('paso',{paso:P[i].toLowerCase(),numero:i+1})}st.paso=i;st.i=P[i]=='Segunda'?1:0;if(P[i]=='Par'||hayPar())segunda();if(P[i]=='Segunda')st.zona='fuera';pinta(true);sc?.go(cam(),false,st.i);
+ if(i!=st.paso){if(de=='Grabado'||de=='Su grabado')medir('grabado',{pieza:de=='Su grabado'?2:1,...resumenZonas(PZ[st.i])});medir('paso',{paso:P[i].toLowerCase(),numero:i+1})}st.paso=i;st.i=P[i]=='Su grabado'?1:0;if(P[i]=='Par'||hayPar())segunda();if(P[i]=='Su grabado')st.zona='fuera';pinta(true);sc?.go(cam(),false,st.i);
  if(P[i]=='Resumen'){const[a,b]=PZ,h=hayPar();medir('resumen',{piezas:h?2:1,value:total()/100,currency:'MXN',material:a.mat,color:K(a),talla:a.talla+' cm',...(h?{color_2:K(b),talla_2:b.talla+' cm',par:st.par}:{})})}}
 $('#atras').onclick=()=>ir(st.paso-1);$('#sig').onclick=()=>ir(st.paso+1);$('#cerrar').onclick=()=>{medir('cerrar',{paso:(PASOS()[st.paso]||'').toLowerCase()});ir(0)};
 (async()=>{const f=new FontFace('Nixie',`url(${D.font})`);document.fonts.add(await f.load());pinta();const respaldo=()=>{if(document.body.classList.contains('listo'))medir('sin3d');document.body.classList.add('sin3d');$('#gl').hidden=true;visto={};sc=plano($('#foto'),F);sc.length((PZ[0].talla||16)*10,0);aplica0();if(hayPar()||PASOS()[st.paso]=='Par')segunda();sc.go(cam(),true,st.i)};
