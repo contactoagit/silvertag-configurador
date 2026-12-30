@@ -7,6 +7,7 @@
   a abrir Zepto.
 
   - Solo actúa en los dos productos elegidos abajo, y solo con precios en MXN.
+  - Abre directo en el grabado, con el color y la talla elegidos en la página del producto.
   - Agrega al carrito con los mismos nombres de propiedades que usa Zepto.
   - Corre en un marco (iframe) para no mezclar estilos con el tema.
   - Generado desde el repo silvertag-configurador, carpeta fuente/tema. No editar a mano el bloque "marco".
@@ -45,6 +46,7 @@
     desc: {{ section.settings.descuento | json }},
     disp: { {%- for v in acero.variants -%}"{{ v.id }}":{{ v.available }},{%- endfor -%}{%- for v in plata.variants -%}"{{ v.id }}":{{ v.available }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} },
     colores: [ {%- for v in acero.variants -%}{{ v.option1 | json }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} ],
+    orden: [ {%- for v in acero.variants -%}"{{ v.id }}",{%- endfor -%}{%- for v in plata.variants -%}"{{ v.id }}"{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} ],
     fotos: {{ 'configurador-fotos.json' | asset_url | json }},
     agregar: {{ routes.cart_add_url | append: '.js' | json }},
     actualizar: {{ routes.cart_update_url | append: '.js' | json }}
@@ -96,6 +98,8 @@
   function aZepto(motivo) {
     clearTimeout(espera);
     medir('error', { motivo: motivo });
+    {%- comment -%} Si la persona ya cerró la ventana, no se le abre Zepto sola. {%- endcomment -%}
+    if (!capa.open) { destruye(); return; }
     zepto = true; cerrar(); destruye();
     setTimeout(function () { if (boton) boton.click(); }, 60);
   }
@@ -104,7 +108,12 @@
     capa.showModal();
     document.documentElement.classList.add('cfg-abierto');
     history.pushState({ cfg: 1 }, '');
-    if (marco) { marco.focus(); return; }
+    if (marco) {
+      {%- comment -%} Si cambió el color o la talla en la página, la pulsera se actualiza y conserva el grabado. {%- endcomment -%}
+      window.__cfgDatos.variante = varianteActual();
+      if (listo && window.__cfgDatos.reabre) window.__cfgDatos.reabre();
+      marco.focus(); return;
+    }
     marco = document.createElement('iframe');
     marco.title = capa.getAttribute('aria-label');
     var c = {
