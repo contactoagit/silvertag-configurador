@@ -22,10 +22,10 @@
   endif
 -%}
 {%- if activo -%}
-<div id="cfg-capa" class="cfg-capa" role="dialog" aria-modal="true" aria-label="{{ section.settings.titulo | escape }}" hidden><p class="cfg-carga" role="status">{{ section.settings.cargando | escape }}</p></div>
+{%- comment -%} <dialog> queda por encima de todo, incluido el globo de WhatsApp, cuya capa invisible tapaba botones. {%- endcomment -%}
+<dialog id="cfg-capa" class="cfg-capa" aria-label="{{ section.settings.titulo | escape }}"><p class="cfg-carga" role="status">{{ section.settings.cargando | escape }}</p></dialog>
 <style>
-  .cfg-capa { position: fixed; inset: 0; z-index: 2147482000; background: #efefee; }
-  .cfg-capa[hidden] { display: none; }
+  .cfg-capa { position: fixed; inset: 0; z-index: 2147482000; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #efefee; }
   .cfg-capa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .cfg-carga { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 17px Baskerville, Georgia, serif; color: #111; }
   html.cfg-abierto, html.cfg-abierto body { overflow: hidden; }
@@ -81,7 +81,7 @@
     document.head.appendChild(l);
   }
   function oculta() {
-    capa.hidden = true;
+    capa.close();
     document.documentElement.classList.remove('cfg-abierto');
     if (boton && boton.focus) boton.focus({ preventScroll: true });
   }
@@ -95,7 +95,7 @@
   }
   function abre() {
     inicio = Date.now();
-    capa.hidden = false;
+    capa.showModal();
     document.documentElement.classList.add('cfg-abierto');
     history.pushState({ cfg: 1 }, '');
     if (marco) { marco.focus(); return; }
@@ -117,17 +117,18 @@
     capa.appendChild(marco);
     espera = setTimeout(function () { if (!listo) aZepto('tarda'); }, 20000);
   }
-  window.addEventListener('popstate', function () { if (!capa.hidden) oculta(); });
+  window.addEventListener('popstate', function () { if (capa.open) oculta(); });
   function esBoton(e) { return e.target.closest && e.target.closest('.product-personalizer'); }
   window.addEventListener('touchstart', function (e) { if (esBoton(e)) precarga(); }, { capture: true, passive: true });
   window.addEventListener('mouseover', function (e) { if (esBoton(e)) precarga(); }, { capture: true, passive: true });
   window.addEventListener('click', function (e) {
     var b = esBoton(e);
-    if (!b || zepto) return;
+    if (!b || zepto || !capa.showModal) return;
     e.preventDefault(); e.stopImmediatePropagation();
     boton = e.target.closest('button, a, [role="button"]') || b;
     abre();
   }, true);
+  capa.addEventListener('cancel', function (e) { e.preventDefault(); cerrar(); });
   document.body.appendChild(capa);
 })();
 </script>
