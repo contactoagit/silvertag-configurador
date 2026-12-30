@@ -1,0 +1,154 @@
+{%- comment -%}
+  Configurador Silvertag (versión B de la prueba).
+
+  Antes: el botón "Personalizar" abre la ventana de Zepto.
+  Después: el mismo botón abre este configurador a pantalla completa. Zepto
+  sigue instalado y sin cambios; si el configurador no carga, el botón vuelve
+  a abrir Zepto.
+
+  - Solo actúa en los dos productos elegidos abajo, y solo con precios en MXN.
+  - Agrega al carrito con los mismos nombres de propiedades que usa Zepto.
+  - Corre en un marco (iframe) para no mezclar estilos con el tema.
+  - Generado desde el repo silvertag-configurador, carpeta fuente/tema. No editar a mano el bloque "marco".
+{%- endcomment -%}
+{%- liquid
+  assign acero = section.settings.acero | default: all_products['silvertag']
+  assign plata = section.settings.plata | default: all_products['silvertags-plata925']
+  assign activo = false
+  if section.settings.activo and cart.currency.iso_code == 'MXN'
+    if product.id == acero.id or product.id == plata.id
+      assign activo = true
+    endif
+  endif
+-%}
+{%- if activo -%}
+<div id="cfg-capa" class="cfg-capa" role="dialog" aria-modal="true" aria-label="{{ section.settings.titulo | escape }}" hidden><p class="cfg-carga" role="status">{{ section.settings.cargando | escape }}</p></div>
+<style>
+  .cfg-capa { position: fixed; inset: 0; z-index: 2147482000; background: #efefee; }
+  .cfg-capa[hidden] { display: none; }
+  .cfg-capa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .cfg-carga { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 17px Baskerville, Georgia, serif; color: #111; }
+  html.cfg-abierto, html.cfg-abierto body { overflow: hidden; }
+</style>
+<script type="text/plain" id="cfg-marco">/*MARCO*/</script>
+<script>
+(function () {
+  if (window.__cfgInit) return;
+  window.__cfgInit = true;
+  var DATOS = {
+    precios: { Acero: {{ acero.price | json }}, Plata: {{ plata.price | json }} },
+    desc: {{ section.settings.descuento | json }},
+    disp: { {%- for v in acero.variants -%}"{{ v.id }}":{{ v.available }},{%- endfor -%}{%- for v in plata.variants -%}"{{ v.id }}":{{ v.available }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} },
+    fotos: {{ 'configurador-fotos.json' | asset_url | json }},
+    agregar: {{ routes.cart_add_url | append: '.js' | json }},
+    actualizar: {{ routes.cart_update_url | append: '.js' | json }}
+  };
+  var JS = {{ 'configurador.js' | asset_url | json }};
+  var GA = {{ section.settings.ga | json }}, ENTORNO = {{ section.settings.entorno | json }}, VERSION = 'B';
+  var capa = document.getElementById('cfg-capa'), marco = null, listo = false, zepto = false, espera = 0, boton = null, inicio = 0;
+
+  {%- comment -%} Medición aparte de las demás etiquetas de Google: usa su propia lista (stMedida). {%- endcomment -%}
+  window.stMedida = window.stMedida || [];
+  function gtag() { window.stMedida.push(arguments); }
+  function permitido() { try { return window.Shopify.customerPrivacy.analyticsProcessingAllowed() !== false; } catch (e) { return true; } }
+  var mide = !!GA && permitido() && !/[?&]sinmedir/.test(location.search);
+  if (mide) {
+    var g = document.createElement('script');
+    g.async = true;
+    g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA) + '&l=stMedida';
+    document.head.appendChild(g);
+    gtag('js', new Date());
+    gtag('config', GA, { version_prueba: VERSION, entorno: ENTORNO, allow_google_signals: false, allow_ad_personalization_signals: false });
+  }
+  function medir(n, p) {
+    if (!mide) return;
+    var d = { send_to: GA, version_prueba: VERSION, entorno: ENTORNO };
+    for (var k in p || {}) d[k] = p[k];
+    if (n === 'inicio') d.carga_ms = Date.now() - inicio;
+    gtag('event', 'st_' + n, d);
+  }
+  medir('producto', { producto: {{ product.handle | json }} });
+  try { if (window.clarity) window.clarity('set', 'version_prueba', VERSION); } catch (e) {}
+
+  function varianteActual() {
+    var i = document.querySelector('form[data-product-form] [name="id"]');
+    return (i && i.value) || new URLSearchParams(location.search).get('variant') || '';
+  }
+  function precarga() {
+    if (document.getElementById('cfg-pre')) return;
+    var l = document.createElement('link');
+    l.id = 'cfg-pre'; l.rel = 'preload'; l.as = 'script'; l.href = JS;
+    document.head.appendChild(l);
+  }
+  function oculta() {
+    capa.hidden = true;
+    document.documentElement.classList.remove('cfg-abierto');
+    if (boton && boton.focus) boton.focus({ preventScroll: true });
+  }
+  function cerrar() { if (history.state && history.state.cfg) history.back(); else oculta(); }
+  function destruye() { if (marco) marco.remove(); marco = null; listo = false; }
+  function aZepto(motivo) {
+    clearTimeout(espera);
+    medir('error', { motivo: motivo });
+    zepto = true; cerrar(); destruye();
+    setTimeout(function () { if (boton) boton.click(); }, 60);
+  }
+  function abre() {
+    inicio = Date.now();
+    capa.hidden = false;
+    document.documentElement.classList.add('cfg-abierto');
+    history.pushState({ cfg: 1 }, '');
+    if (marco) { marco.focus(); return; }
+    marco = document.createElement('iframe');
+    marco.title = capa.getAttribute('aria-label');
+    var c = {
+      variante: varianteActual(), sin3d: /[?&]sin3d/.test(location.search), medir: medir, cerrar: cerrar,
+      abierto: function () { listo = true; clearTimeout(espera); marco.focus(); },
+      listo: function () { cerrar(); destruye(); }
+    };
+    for (var k in DATOS) c[k] = DATOS[k];
+    window.__cfgDatos = c;
+    {%- comment -%} El marco se escribe aquí para que sea del mismo sitio y pueda usar el carrito. {%- endcomment -%}
+    var ini = '<' + 'script', fin = '<' + '/script>';
+    marco.srcdoc = document.getElementById('cfg-marco').textContent.replace('<!--CODIGO-->', function () {
+      return ini + '>window.__CFG=parent.__cfgDatos' + fin + ini + ' src="' + JS + '" onerror="parent.__cfgFalla()">' + fin;
+    });
+    window.__cfgFalla = function () { aZepto('no carga'); };
+    capa.appendChild(marco);
+    espera = setTimeout(function () { if (!listo) aZepto('tarda'); }, 20000);
+  }
+  window.addEventListener('popstate', function () { if (!capa.hidden) oculta(); });
+  function esBoton(e) { return e.target.closest && e.target.closest('.product-personalizer'); }
+  window.addEventListener('touchstart', function (e) { if (esBoton(e)) precarga(); }, { capture: true, passive: true });
+  window.addEventListener('mouseover', function (e) { if (esBoton(e)) precarga(); }, { capture: true, passive: true });
+  window.addEventListener('click', function (e) {
+    var b = esBoton(e);
+    if (!b || zepto) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    boton = e.target.closest('button, a, [role="button"]') || b;
+    abre();
+  }, true);
+  document.body.appendChild(capa);
+})();
+</script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Configurador",
+  "tag": "div",
+  "settings": [
+    { "type": "checkbox", "id": "activo", "label": "Activar configurador", "default": true, "info": "Apagado, el botón Personalizar abre Zepto como siempre." },
+    { "type": "text", "id": "titulo", "label": "Título para lectores de pantalla", "default": "Personaliza tu Silvertag" },
+    { "type": "text", "id": "cargando", "label": "Texto mientras carga", "default": "Preparando tu Silvertag…" },
+    { "type": "header", "content": "Productos" },
+    { "type": "product", "id": "acero", "label": "Pulsera de acero" },
+    { "type": "product", "id": "plata", "label": "Pulsera de plata" },
+    { "type": "range", "id": "descuento", "min": 0, "max": 90, "step": 5, "unit": "%", "label": "Descuento de la segunda", "default": 65, "info": "Solo se muestra. Debe ser igual al descuento automático de Shopify." },
+    { "type": "header", "content": "Medición" },
+    { "type": "text", "id": "ga", "label": "ID de Analytics de la prueba", "default": "G-VG0XYH53MS" },
+    { "type": "select", "id": "entorno", "label": "Marcar datos como", "options": [ { "value": "copia", "label": "Pruebas internas" }, { "value": "tienda", "label": "Clientes reales" } ], "default": "copia" }
+  ],
+  "presets": [ { "name": "Configurador" } ]
+}
+{% endschema %}

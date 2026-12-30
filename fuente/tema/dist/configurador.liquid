@@ -1,0 +1,201 @@
+{%- comment -%}
+  Configurador Silvertag (versión B de la prueba).
+
+  Antes: el botón "Personalizar" abre la ventana de Zepto.
+  Después: el mismo botón abre este configurador a pantalla completa. Zepto
+  sigue instalado y sin cambios; si el configurador no carga, el botón vuelve
+  a abrir Zepto.
+
+  - Solo actúa en los dos productos elegidos abajo, y solo con precios en MXN.
+  - Agrega al carrito con los mismos nombres de propiedades que usa Zepto.
+  - Corre en un marco (iframe) para no mezclar estilos con el tema.
+  - Generado desde el repo silvertag-configurador, carpeta fuente/tema. No editar a mano el bloque "marco".
+{%- endcomment -%}
+{%- liquid
+  assign acero = section.settings.acero | default: all_products['silvertag']
+  assign plata = section.settings.plata | default: all_products['silvertags-plata925']
+  assign activo = false
+  if section.settings.activo and cart.currency.iso_code == 'MXN'
+    if product.id == acero.id or product.id == plata.id
+      assign activo = true
+    endif
+  endif
+-%}
+{%- if activo -%}
+<div id="cfg-capa" class="cfg-capa" role="dialog" aria-modal="true" aria-label="{{ section.settings.titulo | escape }}" hidden><p class="cfg-carga" role="status">{{ section.settings.cargando | escape }}</p></div>
+<style>
+  .cfg-capa { position: fixed; inset: 0; z-index: 2147482000; background: #efefee; }
+  .cfg-capa[hidden] { display: none; }
+  .cfg-capa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .cfg-carga { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 17px Baskerville, Georgia, serif; color: #111; }
+  html.cfg-abierto, html.cfg-abierto body { overflow: hidden; }
+</style>
+<script type="text/plain" id="cfg-marco"><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Silvertag</title><style>
+:root{--bg:#efefee;--ink:#111;--mut:#8b8b8b;--chip:#e5e5e3;--sel:#fff;--serif:"Baskerville","Hoefler Text","Libre Baskerville",Garamond,Georgia,serif;--caps:"Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:84px minmax(0,1fr) 216px;background:var(--bg);color:var(--ink);font:15px/1.5 var(--caps);overflow:hidden}
+button,input{font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0}button{cursor:pointer}[hidden]{display:none!important}:focus-visible{outline:1px solid var(--ink);outline-offset:3px}h1:focus{outline:0}
+.caps,#pasos,#cerrar,.opt,#sig,.tipos,.subir{text-transform:uppercase;letter-spacing:.13em}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 54px}
+#pasos{display:flex;align-items:center;gap:12px;font-size:10.5px;font-weight:500}#pasos span{color:var(--mut)}#pasos button{color:var(--ink)}#pasos button:disabled{color:var(--mut);cursor:default}#pasos [aria-current]{text-decoration:underline;text-underline-offset:6px}
+.logo{font:26px Nixie,serif;letter-spacing:.01em}#cerrar{justify-self:end;font-size:10.5px;font-weight:500}
+#stage{position:relative;min-height:0;grid-row:2/4;grid-column:1;background:radial-gradient(ellipse 46% 52% at 50% 58%,#f7f7f6,var(--bg) 70%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.4s}.listo #gl{opacity:1}#gl:active{cursor:grabbing}
+#foto{display:none;position:absolute;inset:0;width:100%;height:100%}.sin3d #foto{display:block}
+#panel{grid-row:3;grid-column:1;display:flex;flex-direction:column;align-items:center;padding:0 24px 30px;align-self:end;position:relative;z-index:1}
+#panel.cambia #titulo,#panel.cambia #ctl{animation:sube .7s cubic-bezier(.2,.7,.2,1) both}#panel.cambia #ctl{animation-delay:.06s}@keyframes sube{from{opacity:0;transform:translateY(10px)}}
+h1{font:400 20px/1.2 var(--serif);letter-spacing:.01em;margin:0 0 20px;text-align:center}
+.fila{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,auto) minmax(min-content,1fr);align-items:start;gap:0 56px;width:100%}
+#atras{justify-self:end;width:44px;height:52px;display:grid;place-items:center}#atras svg{width:9px;height:16px}
+#ctl{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0;max-width:min(760px,62vw);padding:0 2px}
+#sig{justify-self:start;background:var(--ink);color:#fff;min-width:140px;padding:0 36px;height:50px;margin-top:1px;font-size:12.5px;font-weight:500;white-space:nowrap;transition:opacity .3s}#sig:disabled{opacity:.3;cursor:default}
+.opts{display:flex;gap:5px}.opt{background:var(--chip);height:52px;padding:0 30px;font-size:12.5px;font-weight:500;white-space:nowrap;border-radius:3px;transition:background .45s,box-shadow .45s;position:relative}.opt:disabled,.tipos button:disabled{opacity:.45;cursor:default;text-decoration:line-through}.col:disabled{opacity:.25;cursor:default}.opt:hover{background:#ececea}.opt[aria-checked=true]{background:var(--sel);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.opts.chicas .opt{height:44px;padding:0 20px;font-size:11px}.opt em{position:absolute;top:9px;right:9px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.leyenda{margin:0;font:15px/1.4 var(--serif);color:#555;text-align:center}.leyenda i{font-style:italic;color:var(--ink)}
+.acab{display:flex;align-items:center;gap:18px;animation:sube .6s cubic-bezier(.2,.7,.2,1)}.cols{display:flex;gap:10px}.col{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 1px transparent;transition:box-shadow .35s}.col span{width:22px;height:22px;border-radius:50%}.col[aria-checked=true]{box-shadow:0 0 0 1px var(--ink)}
+.tipos{display:flex;gap:12px;align-items:center;font-size:11px;font-weight:500;color:var(--mut)}.tipos [aria-checked=true]{color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+.campo{width:min(460px,80vw)}.campo input{width:100%;border-bottom:1px solid var(--ink);padding:6px 0 8px;font:24px/1.3 Nixie,serif;text-align:center;outline:0}.campo ::placeholder{color:var(--mut);opacity:.7}
+.pie{display:flex;justify-content:space-between;gap:16px;font-size:12px;color:var(--mut);margin-top:6px}#cta{margin-left:auto;font-variant-numeric:tabular-nums}.lk{text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.campo.dos{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:min(560px,84vw)}.campo.dos input{font-size:20px}
+.tira{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:2px;scrollbar-width:thin;scroll-behavior:smooth}.tira>*{flex:0 0 54px;height:54px;border-radius:3px;background:var(--chip);transition:background .3s}.tira button{padding:13px}.tira button span{display:block;width:100%;height:100%;background:var(--ink);opacity:.7;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}.tira button:hover span{opacity:1}.tira [aria-checked=true],.subir.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--ink)}.tira [aria-checked=true] span{opacity:1}
+.subir{display:grid;place-content:center;text-align:center;font-size:9px;font-weight:500;cursor:pointer;line-height:1.3}.subir b{display:block;font-size:18px;font-weight:400}.subir.on b{font-size:11px}.subir input{position:absolute;opacity:0;width:1px}.subir:focus-within{outline:1px solid var(--ink);outline-offset:2px}
+.res{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,190px));gap:12px 28px}.res div{border-top:1px solid #d6d6d3;padding-top:8px}.res dt{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:var(--mut)}.res dd{margin:2px 0 0;font:16px/1.35 var(--serif);overflow-wrap:anywhere}
+details{font-size:12px;color:var(--mut);width:min(720px,80vw)}summary{cursor:pointer;text-align:center}table{border-collapse:collapse;margin-top:8px;width:100%}th,td{text-align:left;font-weight:400;padding:6px 8px 6px 0;border-top:1px solid #d6d6d3;vertical-align:top;overflow-wrap:anywhere}td{color:var(--ink);width:42%}
+#linea{margin:24px 0 0;font:15px/1.3 var(--serif);color:#555}#monto{display:inline-grid;overflow:hidden;vertical-align:bottom;font-variant-numeric:tabular-nums}#monto span{grid-area:1/1}#monto .sale{animation:sale .7s cubic-bezier(.4,0,.2,1) forwards}#monto .entra{animation:entra .7s cubic-bezier(.2,.7,.2,1)}@keyframes sale{to{transform:translateY(-100%);opacity:0}}@keyframes entra{from{transform:translateY(100%);opacity:0}}
+#ahorro:not(:empty){margin-left:10px;color:var(--mut)}
+.leyenda b{font-weight:400;color:var(--ink)}.si{background:var(--ink);color:#fff;height:54px;padding:0 44px;font-size:12.5px;font-weight:500;text-transform:uppercase;letter-spacing:.13em;white-space:nowrap}#ctl>.si+.lk{font-size:14px;padding:6px 12px}.ajustes{width:min(400px,100%)}.ajustes>div{display:grid;grid-template-columns:84px 1fr;align-items:center;min-height:44px;border-top:1px solid #d6d6d3}.ajustes>div:first-child{border-top:0}.rot{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#6f6f6f}.val{display:flex;align-items:center;gap:16px;font:16px/1.3 var(--serif)}.val span,.val .lk{white-space:nowrap}.val .lk{font:500 12px var(--caps);padding:8px 0}.val .tipos{font:500 11px var(--caps)}.val .tipos button{padding:10px 0}.piezas{display:grid;gap:14px 48px;width:100%}.piezas.n2{grid-template-columns:repeat(2,minmax(0,1fr));width:min(760px,62vw)}.n2 .res{grid-template-columns:repeat(2,minmax(0,1fr))}h2{display:flex;justify-content:space-between;gap:12px;margin:0 0 10px;font:17px/1.3 var(--serif)}h2 span{color:#555}section .leyenda{text-align:left;margin:-6px 0 10px}#ctl>*{max-width:100%}#ctl>.lk{font-size:12px}details p{margin:14px 0 0;color:var(--ink)}
+#aviso{position:fixed;left:50%;top:92px;z-index:2;transform:translateX(-50%);margin:0;background:var(--ink);color:#fff;font-size:13px;padding:10px 18px;border-radius:3px}
+@media(min-width:901px) and (max-width:1400px){header{padding:0 32px}#pasos{gap:9px;font-size:10px}.fila{gap:0 24px}#ctl{max-width:58vw}#sig{padding:0 22px}}
+@media(min-width:901px) and (max-width:1020px){.logo{font-size:22px}#pasos{gap:6px;letter-spacing:.06em}#sig{padding:0 14px;min-width:0;letter-spacing:.06em}}
+@media(max-width:900px){body{grid-template-rows:64px minmax(0,1fr) minmax(0,auto)}#stage{grid-row:2}header{padding:0 18px;grid-template-columns:1fr auto}#pasos{grid-row:2;grid-column:1/-1;display:none}.logo{font-size:24px}#panel{padding:4px 16px 18px;max-height:66vh;align-self:stretch;overflow:auto}h1{font-size:22px;margin-bottom:14px}
+ .fila{grid-template-columns:auto 1fr;grid-template-areas:"c c" "a s";gap:14px}#ctl{grid-area:c;max-width:100%}#atras{grid-area:a;height:52px;width:44px}#sig{grid-area:s;justify-self:stretch;height:52px;padding:0 20px}
+ .opt{height:52px;padding:0 20px;font-size:12px}.opts.chicas{display:grid;grid-template-columns:1fr 1fr;width:100%}.opts.chicas .opt{height:42px;padding:0 10px;font-size:11px}.res{grid-template-columns:1fr 1fr;gap:10px 20px}.si{width:100%}.piezas.n2{grid-template-columns:1fr;width:100%}#linea{margin-top:10px;font-size:15px}#aviso{top:70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><nav id="pasos" aria-label="Pasos"></nav><div class="logo">Silvertag</div><button id="cerrar">Cerrar</button></header>
+<main id="stage"><canvas id="gl" aria-label="Vista previa de la pulsera. Arrastra para girarla."></canvas><canvas id="foto" aria-label="Foto de la pulsera con tu grabado"></canvas></main>
+<section id="panel"><h1 id="titulo"></h1><div class="fila"><button id="atras" aria-label="Atrás"><svg viewBox="0 0 9 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 1 1 8l7 7"/></svg></button><div id="ctl"></div><button id="sig">Siguiente</button></div><p id="linea">Tu selección: <span id="monto"></span> <span id="ahorro"></span></p></section>
+<p id="aviso" role="status" hidden></p>
+<!--CODIGO--></body></html>
+</script>
+<script>
+(function () {
+  if (window.__cfgInit) return;
+  window.__cfgInit = true;
+  var DATOS = {
+    precios: { Acero: {{ acero.price | json }}, Plata: {{ plata.price | json }} },
+    desc: {{ section.settings.descuento | json }},
+    disp: { {%- for v in acero.variants -%}"{{ v.id }}":{{ v.available }},{%- endfor -%}{%- for v in plata.variants -%}"{{ v.id }}":{{ v.available }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} },
+    fotos: {{ 'configurador-fotos.json' | asset_url | json }},
+    agregar: {{ routes.cart_add_url | append: '.js' | json }},
+    actualizar: {{ routes.cart_update_url | append: '.js' | json }}
+  };
+  var JS = {{ 'configurador.js' | asset_url | json }};
+  var GA = {{ section.settings.ga | json }}, ENTORNO = {{ section.settings.entorno | json }}, VERSION = 'B';
+  var capa = document.getElementById('cfg-capa'), marco = null, listo = false, zepto = false, espera = 0, boton = null, inicio = 0;
+
+  {%- comment -%} Medición aparte de las demás etiquetas de Google: usa su propia lista (stMedida). {%- endcomment -%}
+  window.stMedida = window.stMedida || [];
+  function gtag() { window.stMedida.push(arguments); }
+  function permitido() { try { return window.Shopify.customerPrivacy.analyticsProcessingAllowed() !== false; } catch (e) { return true; } }
+  var mide = !!GA && permitido() && !/[?&]sinmedir/.test(location.search);
+  if (mide) {
+    var g = document.createElement('script');
+    g.async = true;
+    g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA) + '&l=stMedida';
+    document.head.appendChild(g);
+    gtag('js', new Date());
+    gtag('config', GA, { version_prueba: VERSION, entorno: ENTORNO, allow_google_signals: false, allow_ad_personalization_signals: false });
+  }
+  function medir(n, p) {
+    if (!mide) return;
+    var d = { send_to: GA, version_prueba: VERSION, entorno: ENTORNO };
+    for (var k in p || {}) d[k] = p[k];
+    if (n === 'inicio') d.carga_ms = Date.now() - inicio;
+    gtag('event', 'st_' + n, d);
+  }
+  medir('producto', { producto: {{ product.handle | json }} });
+  try { if (window.clarity) window.clarity('set', 'version_prueba', VERSION); } catch (e) {}
+
+  function varianteActual() {
+    var i = document.querySelector('form[data-product-form] [name="id"]');
+    return (i && i.value) || new URLSearchParams(location.search).get('variant') || '';
+  }
+  function precarga() {
+    if (document.getElementById('cfg-pre')) return;
+    var l = document.createElement('link');
+    l.id = 'cfg-pre'; l.rel = 'preload'; l.as = 'script'; l.href = JS;
+    document.head.appendChild(l);
+  }
+  function oculta() {
+    capa.hidden = true;
+    document.documentElement.classList.remove('cfg-abierto');
+    if (boton && boton.focus) boton.focus({ preventScroll: true });
+  }
+  function cerrar() { if (history.state && history.state.cfg) history.back(); else oculta(); }
+  function destruye() { if (marco) marco.remove(); marco = null; listo = false; }
+  function aZepto(motivo) {
+    clearTimeout(espera);
+    medir('error', { motivo: motivo });
+    zepto = true; cerrar(); destruye();
+    setTimeout(function () { if (boton) boton.click(); }, 60);
+  }
+  function abre() {
+    inicio = Date.now();
+    capa.hidden = false;
+    document.documentElement.classList.add('cfg-abierto');
+    history.pushState({ cfg: 1 }, '');
+    if (marco) { marco.focus(); return; }
+    marco = document.createElement('iframe');
+    marco.title = capa.getAttribute('aria-label');
+    var c = {
+      variante: varianteActual(), sin3d: /[?&]sin3d/.test(location.search), medir: medir, cerrar: cerrar,
+      abierto: function () { listo = true; clearTimeout(espera); marco.focus(); },
+      listo: function () { cerrar(); destruye(); }
+    };
+    for (var k in DATOS) c[k] = DATOS[k];
+    window.__cfgDatos = c;
+    {%- comment -%} El marco se escribe aquí para que sea del mismo sitio y pueda usar el carrito. {%- endcomment -%}
+    var ini = '<' + 'script', fin = '<' + '/script>';
+    marco.srcdoc = document.getElementById('cfg-marco').textContent.replace('<!--CODIGO-->', function () {
+      return ini + '>window.__CFG=parent.__cfgDatos' + fin + ini + ' src="' + JS + '" onerror="parent.__cfgFalla()">' + fin;
+    });
+    window.__cfgFalla = function () { aZepto('no carga'); };
+    capa.appendChild(marco);
+    espera = setTimeout(function () { if (!listo) aZepto('tarda'); }, 20000);
+  }
+  window.addEventListener('popstate', function () { if (!capa.hidden) oculta(); });
+  function esBoton(e) { return e.target.closest && e.target.closest('.product-personalizer'); }
+  window.addEventListener('touchstart', function (e) { if (esBoton(e)) precarga(); }, { capture: true, passive: true });
+  window.addEventListener('mouseover', function (e) { if (esBoton(e)) precarga(); }, { capture: true, passive: true });
+  window.addEventListener('click', function (e) {
+    var b = esBoton(e);
+    if (!b || zepto) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    boton = e.target.closest('button, a, [role="button"]') || b;
+    abre();
+  }, true);
+  document.body.appendChild(capa);
+})();
+</script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Configurador",
+  "tag": "div",
+  "settings": [
+    { "type": "checkbox", "id": "activo", "label": "Activar configurador", "default": true, "info": "Apagado, el botón Personalizar abre Zepto como siempre." },
+    { "type": "text", "id": "titulo", "label": "Título para lectores de pantalla", "default": "Personaliza tu Silvertag" },
+    { "type": "text", "id": "cargando", "label": "Texto mientras carga", "default": "Preparando tu Silvertag…" },
+    { "type": "header", "content": "Productos" },
+    { "type": "product", "id": "acero", "label": "Pulsera de acero" },
+    { "type": "product", "id": "plata", "label": "Pulsera de plata" },
+    { "type": "range", "id": "descuento", "min": 0, "max": 90, "step": 5, "unit": "%", "label": "Descuento de la segunda", "default": 65, "info": "Solo se muestra. Debe ser igual al descuento automático de Shopify." },
+    { "type": "header", "content": "Medición" },
+    { "type": "text", "id": "ga", "label": "ID de Analytics de la prueba", "default": "G-VG0XYH53MS" },
+    { "type": "select", "id": "entorno", "label": "Marcar datos como", "options": [ { "value": "copia", "label": "Pruebas internas" }, { "value": "tienda", "label": "Clientes reales" } ], "default": "copia" }
+  ],
+  "presets": [ { "name": "Configurador" } ]
+}
+{% endschema %}
