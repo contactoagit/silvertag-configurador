@@ -57,7 +57,7 @@ function standing(){const E=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler
   const q0=W.quaternion.clone(),p0=W.position.clone();W.quaternion.copy(QS);W.position.set(0,0,0);W.updateMatrixWorld(true);
   const b=new T.Box3();G.children.forEach(m=>{if(m!==shadow)b.expandByObject(m,true)});const c=b.getCenter(new T.Vector3());
   PS.set(-c.x,FLOOR-b.min.y,-c.z);SC.set(0,FLOOR+(b.max.y-b.min.y)/2,0);W.quaternion.copy(q0);W.position.copy(p0)}
- function build(L){G.children.slice().forEach(m=>{G.remove(m);m.geometry.dispose()});const C=oval(L),P=(s,y,n)=>{const[x,z,nx,nz]=C(s);return[x+nx*n,y,z+nz*n]};
+ function build(L){this.L=L;G.children.slice().forEach(m=>{G.remove(m);m.geometry.dispose()});const C=oval(L),P=(s,y,n)=>{const[x,z,nx,nz]=C(s);return[x+nx*n,y,z+nz*n]};
   const face=(sg,mat)=>mesh(360,9,(u,v)=>{const l=L/2-BV,r=H/2-BV,s=-l*Math.cos(u*Math.PI)*1,d=l-Math.abs(s),hh=d<r?Math.sqrt(Math.max(0,r*r-(r-d)**2)):r,y=(v*2-1)*hh,c=C(s);
    return{p:P(s,y,sg*TH/2),n:[c[2]*sg,0,c[3]*sg],uv:[.5+sg*s/L,.5+y/H]}},mat,sg<0);
   G.add(face(1,mo),face(-1,mi));
@@ -78,13 +78,18 @@ function standing(){const E=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler
   shB=n=='Plata'?.9:.5;shadow.material.opacity=shB;cancelAnimationFrame(swr);const P=v=>todos().forEach(m=>m.userData.sw.uP.value=v);
   if(prim||still){prim=false;P(9);return draw()}
   const t0=performance.now(),DUR=1900,f2=t=>{const u=Math.min(1,(t-t0)/DUR),e=(1-Math.cos(Math.PI*u))/2;P(.06-SWS+(.88+2*SWS)*e);draw();if(u<1)swr=requestAnimationFrame(f2);else P(9)};swr=requestAnimationFrame(f2)}
- return{W,QF,PF,QS,PS,SC,build,finish,x:0,sombra(){const a=QS.angleTo(QF)||1,f=1-Math.min(1,W.quaternion.angleTo(QF)/a);shadow.material.opacity=shB*f*f*f},
+ return{W,QF,PF,QS,PS,SC,build,finish,x:0,sombra(){const f=1-Math.min(1,Math.acos(Math.min(1,Math.abs(new T.Vector3(0,1,0).applyQuaternion(W.quaternion).y)))/.18);shadow.material.opacity=shB*f},
   engrave(k,fn){const p=pm[k],x=p.c.getContext('2d');x.clearRect(0,0,p.c.width,p.c.height);fn(x,p.c.width,p.c.height,p.c.width/PATCH[k].w);p.t.needsUpdate=true;draw()}}}
  // Una o dos pulseras. La que no se mira espera fuera de cuadro; en 'par' las dos quedan de pie, lado a lado.
  const PZ=[pieza()],LEJOS=260;let foco=0;
  const isStand=k=>O.stand&&(k=='stand'||k=='par');
- const lugar=(j,k,i)=>{const p=PZ[j],pie=isStand(k)||j!=i,x=k=='par'?(PZ.length>1?(j?1:-1)*(st.dx||40):0):j==i?0:(j>i?LEJOS:-LEJOS);return{q:pie?p.QS:p.QF,p:(pie?p.PS:p.PF).clone().add(V3([x,0,0])),ve:k=='par'||j==i}};
- const target=(k,i)=>{const ang=cam.aspect<1,q=k=='par'?{p:st.cam||[0,.32,1],w:ang?(st.wParM||168):(st.wPar||200)}:k=='stand'?{p:st.cam||[0,.32,1],w:(st.w||88)*(ang?.6:1)}:{...POSE[k],w:POSE[k].w*(O.zoom||1)},l=k=='par'?PZ.map(p=>p.SC).reduce((a,b)=>a.y>b.y?a:b).clone():k=='stand'?PZ[i].SC.clone():V3(q.l),hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),need=Math.max(q.w/2/Math.tan(hf/2),q.w*.36/Math.tan(cam.fov*Math.PI/360))*(O.aire?O.aire():1);return{l,o:new T.Spherical().setFromVector3(V3(q.p)),d:need}};
+ // Enlazadas: acostadas, una inclinada hacia adelante y la otra hacia atrás, así cada aro pasa por dentro del otro sin tocarse
+ // y los dos grabados quedan de frente. O.cara(j)=1 gira la pieza para mostrar el interior y las esquinas.
+ const EN={d:29,a:.2,giro:.12,...(O.enlace||{})},enl=k=>k=='par'&&PZ.length>1&&!!O.enlaza?.(),alto=()=>FLOOR+EN.y0+28*Math.sin(EN.a)+3;EN.y0??=0;
+ const eje=(x,y)=>new T.Quaternion().setFromEuler(new T.Euler(x,0,0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,y,0)));
+ const lugar=(j,k,i)=>{if(enl(k))return{q:eje(j?EN.a:-EN.a,O.cara?.(j)?Math.PI+(j?-.2:.62):(j?1:-1)*EN.giro),p:V3([(j?.5:-.5)*EN.d,alto(),(j?1:-1)*(EN.z||0)]),ve:true};const p=PZ[j],pie=isStand(k)||j!=i,x=k=='par'?(PZ.length>1?(j?1:-1)*(st.dx||40):0):j==i?0:(j>i?LEJOS:-LEJOS);return{q:pie?p.QS:p.QF,p:(pie?p.PS:p.PF).clone().add(V3([x,0,0])),ve:k=='par'||j==i}};
+ const target=(k,i)=>{if(enl(k)){const hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),w=EN.w||101;return{l:V3([0,alto(),0]),o:new T.Spherical().setFromVector3(V3(EN.cam||[0,.44,1])),d:Math.max(w/2/Math.tan(hf/2),w*(EN.v||.27)/Math.tan(cam.fov*Math.PI/360))*(O.aire?O.aire():1)}}
+  const c0=O.cerca?.()?.[k],cer=c0&&{...c0,w:c0.w*(PZ[i].L+24)/184};const ang=cam.aspect<1,q=k=='par'?{p:st.cam||[0,.32,1],w:ang?(st.wParM||168):(st.wPar||200)}:k=='stand'?{p:st.cam||[0,.32,1],w:(st.w||88)*(ang?.6:1)}:{...POSE[k],w:POSE[k].w*(O.zoom||1),...cer},l=k=='par'?PZ.map(p=>p.SC).reduce((a,b)=>a.y>b.y?a:b).clone():k=='stand'?PZ[i].SC.clone():V3(q.l),hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),need=Math.max(q.w/2/Math.tan(hf/2),q.w*(q.v||.36)/Math.tan(cam.fov*Math.PI/360))*(O.aire?O.aire():1);return{l,o:new T.Spherical().setFromVector3(V3(q.p)),d:need}};
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let hx=0,hy=0,tx=0,ty=0,hr=0;function draw(){const q=cur;if(!q)return;const sp=new T.Spherical(q.d,Math.max(.25,Math.min(1.5,q.phi-pit-hy)),q.th-yaw-hx);if(O.stand)PZ.forEach(p=>p.sombra());cam.position.setFromSpherical(sp).add(q.l);cam.lookAt(q.l);R.render(S,cam)}
  function go(k,now,i=foco){goal=k;foco=i=Math.min(i,PZ.length-1);yaw=pit=0;const t=target(k,i);let th=t.o.theta;if(cur){while(th-cur.th>Math.PI)th-=2*Math.PI;while(th-cur.th<-Math.PI)th+=2*Math.PI}

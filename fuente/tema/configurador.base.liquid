@@ -117,7 +117,7 @@
     marco = document.createElement('iframe');
     marco.title = capa.getAttribute('aria-label');
     var c = {
-      variante: varianteActual(), sin3d: /[?&]sin3d/.test(location.search), medir: medir, cerrar: cerrar,
+      variante: varianteActual(), sin3d: /[?&]sin3d/.test(location.search), idea: /[?&]idea/.test(location.search), medir: medir, cerrar: cerrar,
       abierto: function () { listo = true; clearTimeout(espera); marco.focus(); },
       listo: function () { cerrar(); destruye(); }
     };
